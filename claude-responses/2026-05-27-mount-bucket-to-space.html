@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Should I mount a bucket to the Hugging Face Space?</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; color: #1f2328; }
+  h1 { border-bottom: 1px solid #d0d7de; padding-bottom: .3em; }
+  h2 { margin-top: 1.8em; }
+  code { background: #f6f8fa; padding: .15em .35em; border-radius: 4px; font-size: 90%; }
+  pre { background: #f6f8fa; padding: 1em; border-radius: 6px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  ul, ol { padding-left: 1.3em; }
+  li { margin: .3em 0; }
+  .meta { color: #656d76; font-size: .9em; }
+  .tldr { background: #fff8c5; border-left: 4px solid #d4a72c; padding: .6em 1em; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<h1>Should I mount a bucket to the Hugging Face Space?</h1>
+<p class="meta">Date: 2026-05-27 &middot; Project: aie10</p>
+
+<p class="tldr"><strong>Short answer: no, not for this app.</strong></p>
+
+<h2>Why not</h2>
+<p>
+  Your app is educational visualizations &mdash; it generates data on the fly
+  (sklearn toy datasets, synthetic samples) and doesn't need to persist or read large external files.
+  Adding a bucket adds complexity, credentials to manage, and egress costs for zero benefit here.
+</p>
+
+<h2>When you <em>would</em> mount a bucket</h2>
+<ul>
+  <li><strong>Model artifacts &gt; ~1 GB</strong> that you don't want in the git repo (HF has LFS but bucket pulls can be faster for huge files).</li>
+  <li><strong>User uploads / generated outputs</strong> that need to survive across container restarts (Space filesystems are ephemeral &mdash; anything written at runtime disappears on restart).</li>
+  <li><strong>Private datasets</strong> you can't commit publicly.</li>
+  <li><strong>Shared state</strong> across multiple Spaces or external services.</li>
+</ul>
+
+<h2>If you ever need persistence on HF, in order of preference</h2>
+<ol>
+  <li><strong>HF Datasets / Model Hub</strong> &mdash; native, free, versioned. Load with <code>huggingface_hub.hf_hub_download(...)</code>. This is the idiomatic choice on HF.</li>
+  <li><strong>HF Persistent Storage</strong> &mdash; a paid add-on that gives the Space a persistent disk at <code>/data</code>. Simpler than a bucket if you just need durability.</li>
+  <li><strong>External bucket (S3/GCS/R2)</strong> &mdash; only if you already have one and need to share data with non-HF systems. Store credentials as Space <strong>Secrets</strong> (Settings &rarr; Variables and secrets), then use <code>boto3</code> / <code>google-cloud-storage</code> normally.</li>
+</ol>
+
+<p>For your current app: skip it. Ship as-is.</p>
+
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Can AIE10 Be Rebuilt on Gradio?</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    max-width: 880px;
+    margin: 2rem auto;
+    padding: 0 1.25rem;
+    line-height: 1.6;
+    color: #1f2328;
+  }
+  h1 { border-bottom: 2px solid #d0d7de; padding-bottom: .35rem; }
+  h2 { margin-top: 2rem; border-bottom: 1px solid #d0d7de; padding-bottom: .25rem; }
+  h3 { margin-top: 1.5rem; }
+  code {
+    background: #f6f8fa;
+    padding: .15em .35em;
+    border-radius: 4px;
+    font-size: .92em;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+  pre {
+    background: #f6f8fa;
+    padding: .85rem 1rem;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: .88em;
+  }
+  pre code { background: transparent; padding: 0; }
+  ul, ol { padding-left: 1.4rem; }
+  li { margin-bottom: .35rem; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1rem 0;
+    font-size: .94em;
+  }
+  th, td {
+    border: 1px solid #d0d7de;
+    padding: .55rem .8rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #f6f8fa; }
+  .verdict {
+    background: #dafbe1;
+    border-left: 4px solid #1a7f37;
+    padding: .9rem 1.1rem;
+    border-radius: 4px;
+    margin: 1.5rem 0;
+  }
+  .caution {
+    background: #fff8c5;
+    border-left: 4px solid #bf8700;
+    padding: .9rem 1.1rem;
+    border-radius: 4px;
+    margin: 1.5rem 0;
+  }
+  .note {
+    background: #ddf4ff;
+    border-left: 4px solid #0969da;
+    padding: .85rem 1rem;
+    border-radius: 4px;
+    margin: 1.5rem 0;
+  }
+  .yes  { color: #1a7f37; font-weight: 600; }
+  .meh  { color: #bf8700; font-weight: 600; }
+  .no   { color: #cf222e; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>Can the AIE10 Ensemble Methods App Be Rebuilt on Gradio?</h1>
+<p><em>Date: 2026-05-28 — feasibility review of porting the current Streamlit project to Gradio.</em></p>
+
+<div class="verdict">
+  <strong>Short answer: Yes, absolutely — and it would deploy more naturally on Hugging Face Spaces (Gradio is HF&rsquo;s native SDK).</strong>
+  The 7 pages are pure <code>sklearn</code> + <code>matplotlib</code> compute with slider/toggle inputs and figure outputs &mdash;
+  that&rsquo;s squarely in Gradio&rsquo;s sweet spot. Expect <strong>more boilerplate per page</strong> than Streamlit, but cleaner animation
+  semantics (generators instead of <code>time.sleep</code> + rerun).
+</div>
+
+<h2>What the current app actually does</h2>
+<p>
+  Read of <code>Home.py</code>, <code>pages/1_Decision_Trees.py</code>, <code>pages/3_Boosting.py</code>,
+  <code>utils/plot.py</code>, <code>utils/data.py</code>: each page is the same shape.
+</p>
+<ol>
+  <li>Sidebar widgets pick dataset, sample count, noise, depth/rounds, an auto-play toggle, frame delay.</li>
+  <li>Synthetic 2D data is generated (<code>make_moons</code> / <code>make_circles</code> / <code>make_classification</code>).</li>
+  <li>A sklearn model is fit (decision tree, AdaBoost rounds, bagging ensemble, XGBoost&hellip;).</li>
+  <li>Matplotlib renders the decision boundary + the tree/structure side-by-side in two columns.</li>
+  <li>A <code>step</code> slider picks the frame; or auto-play loops <code>time.sleep(speed)</code> + rerender.</li>
+  <li>An <code>st.expander(&quot;What&rsquo;s happening&quot;)</code> shows the written explanation.</li>
+</ol>
+<p>No persistent state, no auth, no DB, no streaming model output. Each page is pure input&rarr;figure.</p>
+
+<h2>Streamlit &harr; Gradio feature map</h2>
+<table>
+  <thead>
+    <tr><th>Streamlit construct</th><th>Gradio equivalent</th><th>Verdict</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>st.sidebar</code> + widgets</td><td><code>gr.Sidebar</code> (Gradio 5+) or a left <code>gr.Column(scale=1)</code></td><td class="yes">Direct</td></tr>
+    <tr><td><code>st.slider</code> / <code>st.selectbox</code> / <code>st.toggle</code></td><td><code>gr.Slider</code> / <code>gr.Dropdown</code> / <code>gr.Checkbox</code></td><td class="yes">Direct</td></tr>
+    <tr><td><code>st.tabs([&quot;Classification&quot;, &quot;Regression&quot;])</code></td><td><code>with gr.Tabs(): with gr.Tab(&hellip;):</code></td><td class="yes">Direct</td></tr>
+    <tr><td><code>st.columns([1, 1])</code></td><td><code>with gr.Row(): with gr.Column():</code></td><td class="yes">Direct</td></tr>
+    <tr><td><code>st.pyplot(fig)</code></td><td><code>gr.Plot()</code> (accepts a matplotlib <code>Figure</code>)</td><td class="yes">Direct</td></tr>
+    <tr><td><code>st.expander(&quot;What&rsquo;s happening&quot;)</code></td><td><code>gr.Accordion(&quot;&hellip;&quot;, open=True)</code></td><td class="yes">Direct</td></tr>
+    <tr><td><code>st.markdown</code> + tables</td><td><code>gr.Markdown</code></td><td class="yes">Direct</td></tr>
+    <tr><td>Implicit rerun on every widget change</td><td>Explicit <code>.change(fn, inputs, outputs)</code> wiring per widget</td><td class="meh">More boilerplate</td></tr>
+    <tr><td><code>@st.cache_data</code></td><td><code>functools.lru_cache</code> on a hashable-args helper</td><td class="meh">Manual but trivial</td></tr>
+    <tr><td><code>pages/1_Decision_Trees.py</code> auto multi-page</td><td><code>gr.TabbedInterface</code>, or Gradio 5 multi-page (<code>gr.Blocks</code> per route mounted under a parent)</td><td class="meh">Workable, less magical</td></tr>
+    <tr><td>Auto-play via <code>for d in &hellip;: render(d); time.sleep(speed)</code></td><td>Generator function that <code>yield</code>s figures to a <code>gr.Plot</code> output</td><td class="yes">Actually cleaner</td></tr>
+  </tbody>
+</table>
+
+<h2>The one place Gradio is meaningfully better</h2>
+<p>
+  Your auto-play pattern (<code>1_Decision_Trees.py:64-67</code>, <code>3_Boosting.py</code> similar) currently relies on
+  <code>time.sleep</code> inside a Streamlit rerun &mdash; it works but it&rsquo;s blocking and tied to the rerun model. In Gradio,
+  the idiomatic version is a <strong>generator</strong>: yield each frame, and Gradio streams it to the output without blocking the
+  whole script.
+</p>
+<pre><code>def play_depths(dataset, n_samples, noise, max_depth, speed):
+    X, y = get_dataset(dataset, n_samples=n_samples, noise=noise)
+    for d in range(1, max_depth + 1):
+        model = DecisionTreeClassifier(max_depth=d, random_state=0).fit(X, y)
+        fig, ax = new_fig(6, 5)
+        plot_decision(ax, model, X, y, title=f&quot;Depth {d}&quot;)
+        yield fig
+        time.sleep(speed)
+
+play_btn.click(play_depths, inputs=[dataset, n_samples, noise, max_depth, speed], outputs=plot)
+</code></pre>
+
+<h2>The places Gradio is meaningfully worse</h2>
+<ul>
+  <li>
+    <strong>Reactivity is opt-in.</strong> Streamlit reruns the whole script on every widget change &mdash; you wrote zero callbacks.
+    In Gradio you wire each input to a function with <code>.change()</code>, or share one handler across inputs. For 7 pages with
+    ~6 widgets each, that&rsquo;s real plumbing. Mitigations: a single <code>render(*all_inputs)</code> function per page wired to every
+    input&rsquo;s <code>.change</code>, or use <code>gr.Interface</code> for the simple pages.
+  </li>
+  <li>
+    <strong>Multi-page navigation is less seamless.</strong> Streamlit&rsquo;s <code>pages/</code> folder gives you a sidebar router for free.
+    Gradio 5 supports multi-page apps, but the simplest port is one big <code>gr.Blocks</code> with a top-level <code>gr.Tabs</code>
+    holding all 7 algorithms. Loses your URL-per-page niceness; gains a single-process app.
+  </li>
+  <li>
+    <strong>Layout density.</strong> Streamlit&rsquo;s wide layout + columns is a bit more forgiving for the
+    &ldquo;boundary plot + tree structure&rdquo; side-by-side. Gradio works fine, but you&rsquo;ll tune <code>scale=</code> and CSS
+    more to get the same density.
+  </li>
+</ul>
+
+<h2>What a ported page would look like (sketch of <code>1_Decision_Trees.py</code>, classification tab only)</h2>
+<pre><code>import gradio as gr
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+import matplotlib.pyplot as plt
+from utils.data import get_dataset
+from utils.plot import plot_decision, new_fig, simplify_tree_labels
+
+def render(dataset, n_samples, noise, criterion, depth):
+    X, y = get_dataset(dataset, n_samples=n_samples, noise=noise)
+    model = DecisionTreeClassifier(max_depth=depth, criterion=criterion,
+                                   random_state=0).fit(X, y)
+    fig1, ax1 = new_fig(6, 5)
+    plot_decision(ax1, model, X, y,
+                  title=f&quot;Depth {depth} &mdash; acc {(model.predict(X)==y).mean():.2f}&quot;)
+    fig2, ax2 = plt.subplots(figsize=(6, 5))
+    plot_tree(model, filled=True, rounded=True, impurity=False,
+              feature_names=[&quot;x1&quot;, &quot;x2&quot;], class_names=[&quot;0&quot;, &quot;1&quot;], ax=ax2)
+    simplify_tree_labels(ax2)
+    return fig1, fig2
+
+with gr.Blocks(title=&quot;Decision Trees&quot;) as demo:
+    gr.Markdown(&quot;## &#127795; Decision Trees&quot;)
+    with gr.Row():
+        with gr.Column(scale=1):
+            dataset   = gr.Dropdown([&quot;moons&quot;, &quot;circles&quot;, &quot;blobs&quot;], value=&quot;moons&quot;)
+            n_samples = gr.Slider(80, 400, 200, step=20, label=&quot;Samples&quot;)
+            noise     = gr.Slider(0, 0.6, 0.25, step=0.05, label=&quot;Noise&quot;)
+            criterion = gr.Dropdown([&quot;gini&quot;, &quot;entropy&quot;], value=&quot;gini&quot;)
+            depth     = gr.Slider(1, 8, 5, step=1, label=&quot;Depth&quot;)
+        with gr.Column(scale=2):
+            with gr.Row():
+                boundary = gr.Plot(label=&quot;Decision boundary&quot;)
+                tree     = gr.Plot(label=&quot;Tree structure&quot;)
+
+    inputs  = [dataset, n_samples, noise, criterion, depth]
+    outputs = [boundary, tree]
+    for w in inputs:
+        w.change(render, inputs, outputs)
+    demo.load(render, inputs, outputs)   # initial render
+
+demo.launch()
+</code></pre>
+
+<div class="note">
+  Notice the trade: you write the inputs/outputs wiring (~3 lines) but you keep <strong>all your existing
+  <code>utils/plot.py</code> and <code>utils/data.py</code> code unchanged</strong>. The matplotlib helpers and
+  sklearn calls port 1:1.
+</div>
+
+<h2>Effort estimate</h2>
+<table>
+  <thead><tr><th>Task</th><th>Effort</th></tr></thead>
+  <tbody>
+    <tr><td><code>utils/data.py</code> &mdash; no changes</td><td>0</td></tr>
+    <tr><td><code>utils/plot.py</code> &mdash; no changes</td><td>0</td></tr>
+    <tr><td>Port the 7 pages (~80&ndash;160 LOC each in Gradio Blocks)</td><td>~4&ndash;6 hours</td></tr>
+    <tr><td>Decide multi-page strategy (single <code>gr.Tabs</code> vs. multi-page routes)</td><td>~1 hour</td></tr>
+    <tr><td>Re-do auto-play as generators</td><td>~1 hour total across pages</td></tr>
+    <tr><td>HF Space metadata (<code>sdk: gradio</code>, drop <code>sdk_version</code> for streamlit)</td><td>5 min</td></tr>
+  </tbody>
+</table>
+<p>Half a day for a working port; another half day to polish layout density.</p>
+
+<h2>Recommendation</h2>
+<div class="caution">
+  <strong>Build it on Gradio only if you want one of these:</strong>
+  <ul>
+    <li>A cleaner HF Spaces deployment story (Gradio is HF&rsquo;s native SDK &mdash; no <code>sdk_version</code> pinning headaches).</li>
+    <li>Non-blocking <code>yield</code>-based animation instead of <code>time.sleep</code> + rerun.</li>
+    <li>An <code>/api</code> endpoint per page for free (Gradio auto-exposes one).</li>
+    <li>Embedding the demos inside a static site via <code>&lt;gradio-app&gt;</code> web components.</li>
+  </ul>
+  <strong>Stay on Streamlit if</strong> you value the zero-callback rerun model, multi-page-via-folder convention,
+  and the slightly tighter column layout you already have. For a <em>teaching</em> dashboard with prose between widgets,
+  Streamlit&rsquo;s top-down script flow is genuinely a better fit &mdash; which is why it&rsquo;s what you reached for the first time.
+</div>
+
+<p style="margin-top:2rem; color:#656d76; font-size:.9em;">
+  Files reviewed: <code>Home.py</code>, <code>pages/1_Decision_Trees.py</code>, <code>pages/3_Boosting.py</code>,
+  <code>utils/data.py</code>, <code>utils/plot.py</code>, <code>requirements.txt</code>, <code>README.md</code>, <code>CLAUDE.md</code>.
+</p>
+
+</body>
+</html>

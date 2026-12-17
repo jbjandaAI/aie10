@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session Summary — SVM Page + HF Auto-Sync</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    max-width: 880px;
+    margin: 2rem auto;
+    padding: 0 1.25rem;
+    line-height: 1.6;
+    color: #1f2328;
+  }
+  h1 { border-bottom: 2px solid #d0d7de; padding-bottom: .35rem; }
+  h2 { margin-top: 2rem; border-bottom: 1px solid #d0d7de; padding-bottom: .25rem; }
+  h3 { margin-top: 1.5rem; }
+  code {
+    background: #f6f8fa;
+    padding: .15em .35em;
+    border-radius: 4px;
+    font-size: .92em;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+  pre {
+    background: #f6f8fa;
+    padding: .85rem 1rem;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: .88em;
+  }
+  pre code { background: transparent; padding: 0; }
+  ul, ol { padding-left: 1.4rem; }
+  li { margin-bottom: .35rem; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1rem 0;
+    font-size: .94em;
+  }
+  th, td {
+    border: 1px solid #d0d7de;
+    padding: .55rem .8rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #f6f8fa; }
+  .note {
+    background: #ddf4ff;
+    border-left: 4px solid #0969da;
+    padding: .85rem 1rem;
+    border-radius: 4px;
+    margin: 1.5rem 0;
+  }
+  .ok {
+    background: #dafbe1;
+    border-left: 4px solid #1a7f37;
+    padding: .85rem 1rem;
+    border-radius: 4px;
+    margin: 1.5rem 0;
+  }
+</style>
+</head>
+<body>
+
+<h1>Session Summary — Add SVM Page &amp; Set Up HF Auto-Sync</h1>
+<p><em>Date: 2026-05-28 — added a Support Vector Machines page to the Streamlit walkthrough, deployed it to a Hugging Face Space, and wired up automatic GitHub&nbsp;&rarr;&nbsp;HF deployment via GitHub Actions.</em></p>
+
+<h2>1. Goal</h2>
+<p>
+  Extend <code>github.com/jbjandaAI/aie10</code> with a new <strong>Support Vector Machines</strong> page
+  (classification &amp; regression) following the conventions of the existing pages, then make sure the
+  deployed Space at <code>huggingface.co/spaces/jbjandaAI/aie10</code> picks up future GitHub pushes
+  automatically.
+</p>
+
+<h2>2. New SVM page</h2>
+<p>Single page with two <code>st.tabs</code>: <strong>Classification (SVC)</strong> and <strong>Regression (SVR)</strong>.</p>
+
+<h3>Datasets exposed</h3>
+<table>
+  <thead><tr><th>Generator</th><th>Used in</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td><code>make_moons</code></td><td>Classification tab</td><td>Crescent shapes — non-linear, classic kernel demo.</td></tr>
+    <tr><td><code>make_circles</code></td><td>Classification tab</td><td>Concentric — only non-linear kernels can separate.</td></tr>
+    <tr><td><code>make_blobs</code></td><td>Classification tab</td><td>Linearly separable Gaussians.</td></tr>
+    <tr><td><code>make_classification</code></td><td>Classification tab</td><td>Informative two-feature problem.</td></tr>
+    <tr><td><code>make_regression</code></td><td>Regression tab</td><td>Linear ground truth + noise; SVR can recover the slope with a linear kernel.</td></tr>
+  </tbody>
+</table>
+
+<h3>SVM-specific visualizations</h3>
+<ul>
+  <li><strong>Margin contours</strong> at <code>decision_function = &plusmn;1</code> drawn alongside the boundary (dashed lines flank the solid).</li>
+  <li><strong>Support vectors ringed</strong> in black on both classification and regression plots.</li>
+  <li><strong>&epsilon;-tube</strong> shaded around the SVR prediction so &ldquo;free zone&rdquo; vs. &ldquo;loss zone&rdquo; is visible.</li>
+  <li><strong>Kernel comparison grid</strong> — 1&times;4 small-multiples of <code>linear / rbf / poly / sigmoid</code> on the same dataset.</li>
+</ul>
+
+<h3>Metrics shown</h3>
+<table>
+  <thead><tr><th>Tab</th><th>Standard metrics</th><th>SVM-specific diagnostics</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Classification</td>
+      <td>Accuracy / Precision / Recall / F1 / ROC-AUC across Train / Val / Test + confusion matrix on Test</td>
+      <td>Hinge loss per split, #&nbsp;support vectors (+&nbsp;by class), margin width <code>2/&Vert;w&Vert;</code> (linear only)</td>
+    </tr>
+    <tr>
+      <td>Regression</td>
+      <td>MSE / RMSE / MAE / R² across Train / Val / Test</td>
+      <td>#&nbsp;support vectors, fraction of training points inside &epsilon;-tube, learned vs. true coef (linear only)</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>Files changed</h3>
+<ul>
+  <li><strong>Created</strong> <code>pages/8_Support_Vector_Machines.py</code></li>
+  <li><strong>Edited</strong> <code>utils/data.py</code> — added real <code>make_blobs</code>, renamed the old <code>"blobs"</code> (which was <code>make_classification</code>) to <code>"classification"</code>, added <code>get_svr_dataset()</code> wrapping <code>make_regression</code> with normalized <code>y</code>.</li>
+  <li><strong>Edited</strong> <code>Home.py</code> — appended row 8 to the index table.</li>
+  <li>Reused as-is: <code>plot_decision</code>, <code>plot_regression</code>, <code>new_fig</code>, <code>grid_fig</code>, <code>mesh_grid</code> from <code>utils/plot.py</code>.</li>
+</ul>
+
+<h3>Smoke test</h3>
+<p>
+  Ran each kernel against each dataset via <code>uv run --with-requirements requirements.txt python -c "..."</code>.
+  Sanity-checked the numbers — e.g. <code>circles</code> + <code>linear</code> SVC made every point a support vector with
+  hinge loss &asymp; 0.98, then <code>rbf</code> dropped that to 30 SVs and 0.03. Streamlit booted headless without
+  Python errors.
+</p>
+
+<h2>3. Deployment puzzle: GitHub push didn't update the Space</h2>
+<p>
+  After committing to GitHub, the Space's <code>lastModified</code> on the HF API was still from the previous
+  day. Diagnosis steps:
+</p>
+<table>
+  <thead><tr><th>Check</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td><code>gh api repos/jbjandaAI/aie10/actions/workflows</code></td><td><code>total_count: 0</code> — no GitHub Action mirroring to HF.</td></tr>
+    <tr><td><code>ls .github/workflows/</code></td><td>Directory didn't exist.</td></tr>
+    <tr><td><code>curl https://huggingface.co/api/spaces/jbjandaAI/aie10 | jq .lastModified</code></td><td>Yesterday — unchanged after the GitHub push.</td></tr>
+  </tbody>
+</table>
+<p>
+  Conclusion: the Space had been initialized by the <code>hf</code> CLI as its own git repo, with no link
+  back to GitHub.
+</p>
+
+<h2>4. Merging unrelated histories</h2>
+<p>
+  Adding <code>space</code> as a second remote and pushing was blocked because the two histories shared
+  no commits. Force-pushing would have wiped the Space's <code>README.md</code> YAML frontmatter
+  (<code>title</code>, <code>sdk: streamlit</code>, <code>app_file: Home.py</code>, etc.) and
+  <code>.gitattributes</code> — both required for the Space to run.
+</p>
+
+<p>Clean one-time fix:</p>
+<pre><code>git remote add space https://huggingface.co/spaces/jbjandaAI/aie10
+git fetch space
+git add README.md && git commit -m "Add Hugging Face Space metadata to README"
+git merge space/main --allow-unrelated-histories -m "Merge Hugging Face Space history"
+# resolved conflicts on Home.py and utils/data.py by keeping HEAD (the SVM version)
+git push origin main
+TOKEN=$(hf auth token) && git push "https://jbjandaAI:${TOKEN}@huggingface.co/spaces/jbjandaAI/aie10" main</code></pre>
+
+<div class="note">
+  <strong>Auth gotcha:</strong> the cached HF credentials worked for <code>git fetch</code> but not
+  <code>git push</code>. Workaround: pull the token via <code>hf auth token</code> and embed it in
+  the push URL.
+</div>
+
+<h2>5. Auto-sync via GitHub Actions</h2>
+<p>Wrote <code>.github/workflows/sync-to-hf.yml</code>:</p>
+<pre><code>name: Sync to Hugging Face Space
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, lfs: true }
+      - name: Push to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_USER: jbjandaAI
+          HF_SPACE: jbjandaAI/aie10
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::HF_TOKEN secret is not set."
+            exit 1
+          fi
+          git push "https://${HF_USER}:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main</code></pre>
+
+<p>
+  The first run failed (no <code>HF_TOKEN</code> secret yet). Once the user created an HF write-scope
+  token and ran <code>gh secret set HF_TOKEN</code>, the rerun succeeded. Auto-deploy verified end to end.
+</p>
+
+<h2>6. Commits landed this session</h2>
+<table>
+  <thead><tr><th>SHA</th><th>Message</th></tr></thead>
+  <tbody>
+    <tr><td><code>4be85fb</code></td><td>Add Support Vector Machines page (classification + regression)</td></tr>
+    <tr><td><code>804c6d0</code></td><td>Add Hugging Face Space metadata to README</td></tr>
+    <tr><td><code>26e3cc8</code></td><td>Merge Hugging Face Space history</td></tr>
+    <tr><td><code>bb10fb4</code></td><td>Add GitHub Action to auto-sync main to Hugging Face Space</td></tr>
+  </tbody>
+</table>
+
+<h2>7. End state</h2>
+<ul>
+  <li><strong>SVM page live</strong> at <code>huggingface.co/spaces/jbjandaAI/aie10</code> &rarr; <em>Support Vector Machines</em> in the sidebar.</li>
+  <li><strong>GitHub and Space share history.</strong> Future pushes are normal fast-forwards on both sides.</li>
+  <li><strong>Auto-sync active.</strong> Any push to <code>main</code> on GitHub triggers the workflow, which pushes to HF and rebuilds the Space.</li>
+  <li><strong>Companion docs</strong> in <code>claude-responses/</code>: <code>2026-05-28-hf-space-sync-from-github.html</code> covers the divergent-history fix in detail.</li>
+</ul>
+
+<div class="ok">
+  <strong>Going forward:</strong> <code>git push origin main</code> is the only deploy command needed.
+  If the GitHub action ever fails with "non-fast-forward," it means someone edited the Space directly
+  via the HF web UI &mdash; <code>git pull space main</code>, resolve, and push again.
+</div>
+
+</body>
+</html>

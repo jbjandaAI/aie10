@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Which license to pick for the Hugging Face Space</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; color: #1f2328; }
+  h1 { border-bottom: 1px solid #d0d7de; padding-bottom: .3em; }
+  h2 { margin-top: 1.8em; }
+  code { background: #f6f8fa; padding: .15em .35em; border-radius: 4px; font-size: 90%; }
+  pre { background: #f6f8fa; padding: 1em; border-radius: 6px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  ul { padding-left: 1.3em; }
+  li { margin: .3em 0; }
+  .meta { color: #656d76; font-size: .9em; }
+</style>
+</head>
+<body>
+
+<h1>Which license to pick for the Hugging Face Space</h1>
+<p class="meta">Date: 2026-05-27 &middot; Project: aie10</p>
+
+<p>
+  Hugging Face Spaces asks for a license at creation. For an educational/demo project like this
+  (Streamlit visualizations of ML methods), the common picks:
+</p>
+
+<h2>Recommendations</h2>
+<ul>
+  <li><strong>MIT</strong> &mdash; simplest, most permissive. Anyone can use/modify/redistribute with attribution. Best default if you want maximum reuse and don't care how others use it.</li>
+  <li><strong>Apache-2.0</strong> &mdash; like MIT but adds an explicit patent grant and requires noting changes. Good if you want a bit more legal protection without restricting use.</li>
+  <li><strong>CC-BY-4.0</strong> &mdash; designed for content/teaching materials rather than code. Reasonable if you think of this as educational content first, code second.</li>
+  <li><strong>GPL-3.0</strong> &mdash; copyleft: anyone redistributing must also open-source their derivative. Pick only if you want to force downstream openness.</li>
+</ul>
+
+<h2>My suggestion for this repo</h2>
+<p>
+  <strong>MIT.</strong> It's an educational visualization app &mdash; the goal is for others to learn from
+  and reuse it. MIT removes friction, is universally recognized, and is what most ML demo repos on HF use.
+  Add a <code>LICENSE</code> file at the repo root and set <code>license: mit</code> in the README YAML frontmatter:
+</p>
+
+<pre><code>---
+title: AIE10
+sdk: streamlit
+app_file: Home.py
+license: mit
+---</code></pre>
+
+<p>
+  One caveat: if you've copied substantial code/text/images from another source
+  (e.g., a course's materials), that source's license governs &mdash; check before picking.
+</p>
+
+</body>
+</html>

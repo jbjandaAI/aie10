@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Syncing a Hugging Face Space with a GitHub Repo</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    max-width: 880px;
+    margin: 2rem auto;
+    padding: 0 1.25rem;
+    line-height: 1.6;
+    color: #1f2328;
+  }
+  h1 { border-bottom: 2px solid #d0d7de; padding-bottom: .35rem; }
+  h2 { margin-top: 2rem; border-bottom: 1px solid #d0d7de; padding-bottom: .25rem; }
+  h3 { margin-top: 1.5rem; }
+  code {
+    background: #f6f8fa;
+    padding: .15em .35em;
+    border-radius: 4px;
+    font-size: .92em;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+  pre {
+    background: #f6f8fa;
+    padding: .85rem 1rem;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: .88em;
+  }
+  pre code { background: transparent; padding: 0; }
+  ul, ol { padding-left: 1.4rem; }
+  li { margin-bottom: .35rem; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1rem 0;
+    font-size: .94em;
+  }
+  th, td {
+    border: 1px solid #d0d7de;
+    padding: .55rem .8rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #f6f8fa; }
+  .note {
+    background: #ddf4ff;
+    border-left: 4px solid #0969da;
+    padding: .85rem 1rem;
+    border-radius: 4px;
+    margin: 1.5rem 0;
+  }
+  .warn {
+    background: #fff8c5;
+    border-left: 4px solid #d4a72c;
+    padding: .85rem 1rem;
+    border-radius: 4px;
+    margin: 1.5rem 0;
+  }
+</style>
+</head>
+<body>
+
+<h1>Syncing a Hugging Face Space with a GitHub Repo</h1>
+<p><em>Date: 2026-05-28 — context: pushed new SVM page to <code>github.com/jbjandaAI/aie10</code> and needed to figure out whether that automatically updates the Space at <code>huggingface.co/spaces/jbjandaAI/aie10</code>.</em></p>
+
+<h2>1. The short answer</h2>
+<p>
+  A push to GitHub does <strong>not</strong> trigger a Hugging Face Space rebuild on its own.
+  Spaces deploy from <em>their own</em> git repository on <code>huggingface.co</code>.
+  GitHub and HF are two unrelated remotes unless you explicitly wire them together.
+</p>
+
+<h3>How to tell which setup you have</h3>
+<table>
+  <thead>
+    <tr><th>Check</th><th>Command / location</th><th>What it tells you</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>GitHub Actions workflows</td>
+      <td><code>gh api repos/&lt;owner&gt;/&lt;repo&gt;/actions/workflows</code></td>
+      <td>If <code>total_count: 0</code>, there's no auto-sync action.</td>
+    </tr>
+    <tr>
+      <td>Local <code>.github/workflows/</code></td>
+      <td><code>ls .github/workflows/</code></td>
+      <td>Missing directory = no GitHub→HF mirror configured.</td>
+    </tr>
+    <tr>
+      <td>HF Space last-modified timestamp</td>
+      <td><code>curl -s https://huggingface.co/api/spaces/&lt;owner&gt;/&lt;name&gt;</code></td>
+      <td>Compare <code>lastModified</code> against your latest GitHub push.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>2. Why a plain <code>git push space main</code> usually fails</h2>
+<p>
+  When you create a Space via the <code>hf</code> CLI (or the web UI), HF initializes
+  a fresh repo with its own initial commit, a <code>.gitattributes</code> file (for LFS),
+  and a <code>README.md</code> with YAML frontmatter that controls the Space:
+</p>
+
+<pre><code>---
+title: AIE10 Ensemble Methods
+emoji: 🌳
+colorFrom: green
+colorTo: blue
+sdk: streamlit
+sdk_version: 1.32.0
+app_file: Home.py
+pinned: false
+---</code></pre>
+
+<p>
+  Your GitHub repo, started independently, has a <em>different</em> initial commit.
+  The two histories share no common ancestor, so git treats them as <strong>unrelated
+  histories</strong> and rejects the push by default.
+</p>
+
+<div class="warn">
+  <strong>Don't <code>git push --force</code></strong> in this situation. It overwrites the
+  Space's history and removes the YAML frontmatter and <code>.gitattributes</code> the
+  Space needs to run. The Space's "App" tab will go blank or fail to build.
+</div>
+
+<h2>3. The clean fix: merge unrelated histories once</h2>
+<p>
+  Do this one time. After it, GitHub and the Space share a common ancestor and
+  future pushes are normal fast-forwards.
+</p>
+
+<pre><code># add the Space as a second remote
+git remote add space https://huggingface.co/spaces/&lt;owner&gt;/&lt;name&gt;
+git fetch space
+
+# make sure any uncommitted HF-related changes (e.g. README frontmatter) are committed first
+git status
+git add README.md && git commit -m "Add Hugging Face Space metadata to README"
+
+# merge the Space's history into yours
+git merge space/main --allow-unrelated-histories -m "Merge Hugging Face Space history"
+
+# now both remotes accept a normal push
+git push origin main
+git push space main</code></pre>
+
+<p>
+  The merge brings <code>.gitattributes</code> (and any other Space-only files)
+  into your local main. From then on, every <code>git push space main</code> ships
+  a rebuild.
+</p>
+
+<h2>4. Authenticating the push</h2>
+<p>HF git pushes need a token, not your account password:</p>
+<ol>
+  <li>Create a token at <a href="https://huggingface.co/settings/tokens">huggingface.co/settings/tokens</a> with the <strong>write</strong> scope.</li>
+  <li>When git prompts, use your HF username and paste the token as the password.</li>
+  <li>If you already ran <code>hf auth login</code>, the credential is usually cached and <code>git fetch space</code> / <code>git push space main</code> work without prompting.</li>
+</ol>
+
+<h2>5. Alternative: skip git and use <code>hf upload</code></h2>
+<p>If you'd rather not merge histories, <code>hf</code> can upload files directly:</p>
+<pre><code>hf upload --repo-type space jbjandaAI/aie10 . . \
+  --include "Home.py" "pages/**" "utils/**" "requirements.txt" "packages.txt"</code></pre>
+<p>This commits and pushes to the Space without touching your local git remotes.
+It's faster as a one-off, but you lose the symmetry of "push to both remotes from
+the same commit," and you have to remember to run it every time.</p>
+
+<h2>6. Going further: auto-sync via GitHub Actions</h2>
+<p>
+  Once histories are merged, you can add a workflow that pushes to the Space on
+  every commit to <code>main</code>:
+</p>
+
+<pre><code># .github/workflows/sync-to-hf.yml
+name: Sync to Hugging Face Space
+on:
+  push:
+    branches: [main]
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, lfs: true }
+      - name: Push to HF Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          git push https://USER:$HF_TOKEN@huggingface.co/spaces/&lt;owner&gt;/&lt;name&gt; main</code></pre>
+
+<p>Add <code>HF_TOKEN</code> as a repository secret. After this, pushing to GitHub
+is enough — the action mirrors to the Space and triggers a rebuild.</p>
+
+<div class="note">
+  <strong>Verifying the rebuild:</strong> open
+  <code>https://huggingface.co/spaces/&lt;owner&gt;/&lt;name&gt;</code> and click the
+  <strong>Logs</strong> tab. Streamlit Spaces typically rebuild in 1&ndash;3 minutes;
+  the runtime stage moves through <code>BUILDING</code> &rarr; <code>RUNNING</code>.
+</div>
+
+</body>
+</html>

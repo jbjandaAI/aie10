@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Built-in sklearn Datasets and OpenML</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    max-width: 880px;
+    margin: 2rem auto;
+    padding: 0 1.25rem;
+    line-height: 1.6;
+    color: #1f2328;
+  }
+  h1 { border-bottom: 2px solid #d0d7de; padding-bottom: .35rem; }
+  h2 { margin-top: 2rem; border-bottom: 1px solid #d0d7de; padding-bottom: .25rem; }
+  h3 { margin-top: 1.5rem; }
+  code {
+    background: #f6f8fa;
+    padding: .15em .35em;
+    border-radius: 4px;
+    font-size: .92em;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+  pre {
+    background: #f6f8fa;
+    padding: .85rem 1rem;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: .88em;
+  }
+  pre code { background: transparent; padding: 0; }
+  ul, ol { padding-left: 1.4rem; }
+  li { margin-bottom: .35rem; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1rem 0;
+    font-size: .94em;
+  }
+  th, td {
+    border: 1px solid #d0d7de;
+    padding: .55rem .8rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #f6f8fa; }
+  .note {
+    background: #ddf4ff;
+    border-left: 4px solid #0969da;
+    padding: .85rem 1rem;
+    border-radius: 4px;
+    margin: 1.5rem 0;
+  }
+</style>
+</head>
+<body>
+
+<h1>Built-in scikit-learn Datasets and the OpenML Repository</h1>
+<p><em>Date: 2026-05-28 — quick reference for the datasets bundled with scikit-learn, plus how to reach the much larger OpenML catalog through <code>fetch_openml</code>.</em></p>
+
+<h2>1. What ships inside scikit-learn?</h2>
+
+<h3>Toy datasets (bundled, <code>sklearn.datasets.load_*</code>)</h3>
+<p>Small datasets included with the install — no download required.</p>
+<ul>
+  <li><code>load_iris</code> — iris flower classification (150 samples, 3 classes)</li>
+  <li><code>load_digits</code> — 8&times;8 handwritten digit images (10 classes)</li>
+  <li><code>load_wine</code> — wine classification (178 samples, 3 classes)</li>
+  <li><code>load_breast_cancer</code> — binary tumor classification (569 samples)</li>
+  <li><code>load_diabetes</code> — diabetes progression regression (442 samples)</li>
+  <li><code>load_linnerud</code> — multi-output physical exercise regression (20 samples)</li>
+</ul>
+
+<h3>Real-world datasets (<code>sklearn.datasets.fetch_*</code>)</h3>
+<p>Downloaded on first use and cached locally.</p>
+<ul>
+  <li><code>fetch_olivetti_faces</code> — face images</li>
+  <li><code>fetch_lfw_people</code> / <code>fetch_lfw_pairs</code> — Labeled Faces in the Wild</li>
+  <li><code>fetch_20newsgroups</code> / <code>fetch_20newsgroups_vectorized</code> — text classification</li>
+  <li><code>fetch_covtype</code> — forest covertype</li>
+  <li><code>fetch_rcv1</code> — Reuters news multilabel</li>
+  <li><code>fetch_kddcup99</code> — network intrusion</li>
+  <li><code>fetch_california_housing</code> — housing regression (replaces deprecated Boston)</li>
+  <li><code>fetch_species_distributions</code></li>
+  <li><code>fetch_openml(name=...)</code> — gateway to anything on OpenML (see below)</li>
+</ul>
+
+<h3>Synthetic generators (<code>sklearn.datasets.make_*</code>)</h3>
+<p>For on-the-fly data: <code>make_classification</code>, <code>make_regression</code>, <code>make_blobs</code>, <code>make_moons</code>, <code>make_circles</code>, <code>make_swiss_roll</code>, and more.</p>
+
+<h2>2. The OpenML catalog</h2>
+<p>
+  OpenML isn't a fixed list — it's a public repository with roughly
+  <strong>5,000+ active datasets</strong> (and 20,000+ total versions when you count revisions).
+  Access them through <code>fetch_openml(name=..., version=...)</code> or <code>fetch_openml(data_id=...)</code>.
+</p>
+
+<h3>Commonly used in tutorials and benchmarks</h3>
+<table>
+  <thead>
+    <tr><th>Name</th><th>Task</th><th>Notes</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>mnist_784</code></td><td>Classification</td><td>70k handwritten digits, 784 features</td></tr>
+    <tr><td><code>Fashion-MNIST</code></td><td>Classification</td><td>70k clothing images</td></tr>
+    <tr><td><code>CIFAR_10</code></td><td>Classification</td><td>60k 32&times;32 color images</td></tr>
+    <tr><td><code>titanic</code></td><td>Classification</td><td>Survival prediction</td></tr>
+    <tr><td><code>adult</code></td><td>Classification</td><td>Income &gt;50k (a.k.a. &ldquo;Census Income&rdquo;)</td></tr>
+    <tr><td><code>credit-g</code></td><td>Classification</td><td>German credit risk</td></tr>
+    <tr><td><code>bank-marketing</code></td><td>Classification</td><td>Term deposit subscription</td></tr>
+    <tr><td><code>diabetes</code></td><td>Classification</td><td>Pima Indians</td></tr>
+    <tr><td><code>spambase</code></td><td>Classification</td><td>Email spam</td></tr>
+    <tr><td><code>phoneme</code></td><td>Classification</td><td>Speech</td></tr>
+    <tr><td><code>letter</code></td><td>Classification</td><td>Letter recognition</td></tr>
+    <tr><td><code>electricity</code></td><td>Classification</td><td>NSW electricity market (streaming benchmark)</td></tr>
+    <tr><td><code>covertype</code> / <code>covtype</code></td><td>Classification</td><td>Forest cover (larger than sklearn's bundled)</td></tr>
+    <tr><td><code>kr-vs-kp</code></td><td>Classification</td><td>Chess endgame</td></tr>
+    <tr><td><code>boston</code></td><td>Regression</td><td>Original Boston housing (deprecated in sklearn but still on OpenML)</td></tr>
+    <tr><td><code>house_prices</code></td><td>Regression</td><td>Kaggle Ames housing</td></tr>
+    <tr><td><code>wine-quality-red</code> / <code>wine-quality-white</code></td><td>Regression / Classification</td><td>UCI wine quality</td></tr>
+    <tr><td><code>cpu_act</code></td><td>Regression</td><td>CPU activity</td></tr>
+    <tr><td><code>kin8nm</code></td><td>Regression</td><td>Robot arm kinematics</td></tr>
+  </tbody>
+</table>
+
+<h3>Discovering datasets programmatically</h3>
+<pre><code>from sklearn.datasets import fetch_openml
+import openml  # pip install openml
+
+# List datasets matching a filter
+datasets = openml.datasets.list_datasets(output_format="dataframe")
+datasets.query("NumberOfInstances &lt; 10000 and NumberOfClasses == 2").head()
+</code></pre>
+<p>Or browse the catalog at <a href="https://www.openml.org/search?type=data">openml.org/search?type=data</a>.</p>
+
+<h3>Curated benchmark suites</h3>
+<p>Usually more useful than scrolling the full list:</p>
+<ul>
+  <li><strong>OpenML-CC18</strong> — 72 classification tasks, the standard &ldquo;clean&rdquo; benchmark</li>
+  <li><strong>OpenML-CTR23</strong> — 35 regression tasks</li>
+  <li><strong>AutoML Benchmark</strong> — 71 tasks used to evaluate AutoML systems</li>
+</ul>
+<pre><code>suite = openml.study.get_suite("OpenML-CC18")
+suite.data  # list of dataset IDs
+</code></pre>
+
+<div class="note">
+  <strong>Tip:</strong> If you're prototyping in this repo, the <code>uv run --with-requirements requirements.txt python -c "..."</code>
+  pattern from <code>CLAUDE.md</code> is the right way to invoke sklearn / openml without polluting your global Python.
+</div>
+
+</body>
+</html>

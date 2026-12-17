@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Deploying this Streamlit app to Hugging Face Spaces</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; color: #1f2328; }
+  h1 { border-bottom: 1px solid #d0d7de; padding-bottom: .3em; }
+  h2 { margin-top: 1.8em; }
+  code { background: #f6f8fa; padding: .15em .35em; border-radius: 4px; font-size: 90%; }
+  pre { background: #f6f8fa; padding: 1em; border-radius: 6px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  ul { padding-left: 1.3em; }
+  li { margin: .3em 0; }
+  .meta { color: #656d76; font-size: .9em; }
+</style>
+</head>
+<body>
+
+<h1>How to deploy this Streamlit app to Hugging Face Spaces</h1>
+<p class="meta">Date: 2026-05-27 &middot; Project: aie10</p>
+
+<h2>Steps</h2>
+
+<ol>
+  <li>
+    <strong>Create a new Space</strong> at
+    <a href="https://huggingface.co/new-space">https://huggingface.co/new-space</a>
+    <ul>
+      <li><strong>SDK:</strong> select <strong>Streamlit</strong></li>
+      <li><strong>Hardware:</strong> CPU basic (free) is fine for this app</li>
+      <li>Pick a name + visibility</li>
+    </ul>
+  </li>
+
+  <li>
+    <strong>Add a Space config</strong> to <code>README.md</code> (HF reads YAML frontmatter at the top). Replace/prepend:
+<pre><code>---
+title: AIE10
+emoji: 🌲
+colorFrom: green
+colorTo: blue
+sdk: streamlit
+sdk_version: "1.39.0"   # match your local streamlit version
+app_file: Home.py
+pinned: false
+---</code></pre>
+  </li>
+
+  <li>
+    <strong>Entry point:</strong> HF Spaces expects <code>app.py</code> by default, but
+    <code>app_file: Home.py</code> in the YAML above points it at your existing
+    <code>Home.py</code> &mdash; no rename needed.
+  </li>
+
+  <li>
+    <strong>Dependencies:</strong> your existing files work as-is:
+    <ul>
+      <li><code>requirements.txt</code> &rarr; Python deps (HF installs automatically)</li>
+      <li><code>packages.txt</code> &rarr; apt packages (HF installs automatically; your <code>libgomp1</code> line for xgboost will work the same way it does on Streamlit Cloud)</li>
+    </ul>
+  </li>
+
+  <li>
+    <strong>Push the code.</strong> From the repo:
+<pre><code>git remote add space https://huggingface.co/spaces/&lt;your-username&gt;/&lt;space-name&gt;
+git push space main</code></pre>
+    You'll be prompted for an HF access token (create one at
+    <a href="https://huggingface.co/settings/tokens">https://huggingface.co/settings/tokens</a>
+    with <strong>write</strong> scope) as the password.
+  </li>
+
+  <li>
+    The Space will auto-build and serve at
+    <code>https://huggingface.co/spaces/&lt;your-username&gt;/&lt;space-name&gt;</code>.
+    Build logs are visible under the Space's <strong>Logs</strong> tab.
+  </li>
+</ol>
+
+<h2>Notes specific to this repo</h2>
+<ul>
+  <li>The <code>pages/</code> directory works natively &mdash; HF runs Streamlit's normal multi-page app behavior.</li>
+  <li><code>assets/</code> and <code>utils/</code> get pushed and imported as usual.</li>
+  <li>Don't commit <code>__pycache__/</code> &mdash; add it to <code>.gitignore</code> if not already.</li>
+  <li><code>tts.py</code>, <code>streamlit_deployment_options.html</code>, <code>streamlit_deployment_options.mp3</code> look unrelated to the app; you can leave them or exclude them.</li>
+</ul>
+
+</body>
+</html>

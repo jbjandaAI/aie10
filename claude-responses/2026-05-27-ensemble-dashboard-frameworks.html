@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Streamlit Alternatives for Ensemble Method Dashboards</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    max-width: 860px;
+    margin: 2rem auto;
+    padding: 0 1.25rem;
+    line-height: 1.6;
+    color: #1f2328;
+  }
+  h1 { border-bottom: 2px solid #d0d7de; padding-bottom: .35rem; }
+  h2 { margin-top: 2rem; border-bottom: 1px solid #d0d7de; padding-bottom: .25rem; }
+  code {
+    background: #f6f8fa;
+    padding: .15em .35em;
+    border-radius: 4px;
+    font-size: .92em;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+  ul { padding-left: 1.4rem; }
+  li { margin-bottom: .5rem; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1rem 0;
+  }
+  th, td {
+    border: 1px solid #d0d7de;
+    padding: .55rem .8rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #f6f8fa; }
+  .recommendation {
+    background: #ddf4ff;
+    border-left: 4px solid #0969da;
+    padding: .85rem 1rem;
+    border-radius: 4px;
+    margin-top: 1.5rem;
+  }
+</style>
+</head>
+<body>
+
+<h1>Streamlit Alternatives for Interactive Ensemble-Method Dashboards</h1>
+<p>Solid Streamlit alternatives for interactive ML/ensemble dashboards covering Bagging, Boosting, and Stacking of decision trees.</p>
+
+<h2>Python-native (similar feel to Streamlit)</h2>
+<ul>
+  <li><strong>Gradio</strong> — Hugging Face's framework. Lower-code than Streamlit for ML demos, first-class on HF Spaces. Better for input&rarr;output model demos, weaker for multi-page narrative walkthroughs.</li>
+  <li><strong>Dash (Plotly)</strong> — Production-grade, callback-based (more boilerplate, more control). Great for fine-grained interactivity on Plotly charts of decision boundaries / tree splits.</li>
+  <li><strong>Panel (HoloViz)</strong> — More flexible than Streamlit; supports both reactive and callback models. Pairs well with <strong>HoloViews</strong> + <strong>Bokeh</strong> for linked plots (e.g., feature space &harr; tree structure).</li>
+  <li><strong>Voil&agrave;</strong> — Turns Jupyter notebooks into dashboards. Good if your content already lives in notebooks; uses <strong>ipywidgets</strong> for interactivity.</li>
+  <li><strong>Shiny for Python</strong> — Posit's port of R Shiny. Reactive model, mature, polished.</li>
+  <li><strong>Solara</strong> — React-like, built on ipywidgets; better for complex state than Streamlit.</li>
+  <li><strong>Marimo</strong> — Reactive notebooks that double as apps. Newer, fast-growing.</li>
+</ul>
+
+<h2>JavaScript-based (best visual control)</h2>
+<ul>
+  <li><strong>Observable / Observable Framework</strong> — D3-powered, exceptional for bespoke visualizations (animated tree growth, sample-weight heatmaps for AdaBoost). Steeper if you don't write JS.</li>
+  <li><strong>D3.js / Vega-Lite</strong> — Raw building blocks; max flexibility, max effort.</li>
+</ul>
+
+<h2>Specifically for tree/ensemble visualization</h2>
+<ul>
+  <li><strong>dtreeviz</strong> — Beautiful static + interactive decision-tree diagrams; embeds into any of the above.</li>
+  <li><strong>supertree</strong> — Interactive zoomable trees in the browser.</li>
+  <li><strong>PyCaret + its dashboard</strong> — Auto-generates SHAP / feature-importance dashboards for ensemble models.</li>
+  <li><strong>Yellowbrick</strong> — Scikit-learn visualizer library (validation curves, class balance, feature importance); static but easy to drop into Streamlit/Panel.</li>
+  <li><strong>SHAP</strong> — Interactive force/summary plots; great for explaining XGBoost/stacking ensembles.</li>
+</ul>
+
+<h2>Quick picks for animated ensemble walkthroughs</h2>
+<table>
+  <thead>
+    <tr><th>Want</th><th>Pick</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Stay closest to current code</td><td>Streamlit (you're already here)</td></tr>
+    <tr><td>Better animations &amp; linked plots</td><td><strong>Panel + HoloViews</strong> or <strong>Dash</strong></td></tr>
+    <tr><td>Notebook-first authoring</td><td><strong>Marimo</strong> or <strong>Voil&agrave;</strong></td></tr>
+    <tr><td>Pixel-perfect custom viz (e.g. animated AdaBoost weights)</td><td><strong>Observable Framework</strong></td></tr>
+    <tr><td>One-click HF deploys</td><td><strong>Gradio</strong></td></tr>
+  </tbody>
+</table>
+
+<div class="recommendation">
+  <strong>Recommendation for animated ensemble teaching:</strong>
+  <strong>Panel + HoloViews</strong> &mdash; its linked-brush interactivity shines for &ldquo;click a sample &rarr; see how its weight changes across AdaBoost iterations&rdquo; or &ldquo;hover a tree &rarr; highlight its votes in bagging.&rdquo;
+</div>
+
+</body>
+</html>
